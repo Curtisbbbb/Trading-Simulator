@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Gold Trade Simulator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="refresh" content="0; url=simulator/web_weekly.html" />
+  <link rel="canonical" href="simulator/web_weekly.html" />
+  <style>
+    body{margin:0;padding:40px;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#05060f;color:#f4f6fb;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center}
+    a{color:#7cc5ff;text-decoration:none;font-weight:600}
+    p{max-width:480px;line-height:1.5}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Redirecting to the simulator…</h1>
+    <p>If you are not redirected automatically, <a href="simulator/web_weekly.html">click here to open the full dashboard</a>.</p>
+  </main>
+  <script>
+    window.addEventListener('load', function(){
+      const target = 'simulator/web_weekly.html';
+      try{
+        window.location.replace(target);
+      } catch(err){
+        window.location.href = target;
+      }
+    });
+  </script>
+</body>
+</html>

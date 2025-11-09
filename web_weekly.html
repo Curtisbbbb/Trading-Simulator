@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gold Trade Simulator — Weekly (Trader‑Accurate)</title>
+  <style>
+    :root{ --bg:#0f1220; --panel:#171a2b; --muted:#9aa3b2; --text:#e9edf5; --accent:#7cc5ff; --good:#24d27e; --bad:#ff6478; --card:#1d2136; --chip:#2a2f4a; }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:linear-gradient(180deg,#0d1020,#0f1220 120px); color:var(--text); min-height:100vh; line-height:1.45; -webkit-font-smoothing:antialiased; overflow-x:hidden}
+    header{position:sticky;top:0;background:rgba(15,18,32,.75);backdrop-filter:saturate(1.2) blur(8px); border-bottom:1px solid #22263d; z-index:3}
+    .wrap{max-width:1200px;margin:0 auto;padding:18px 20px;width:100%}
+    .header__inner{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+    h1{font-size:20px;margin:0;flex:1}
+    .legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .grid{display:grid; gap:14px}
+    .main-grid{margin-top:14px}
+    .controls{display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); align-items:end}
+    .actionButtons{display:flex;gap:8px;flex-wrap:wrap}
+    .actionButtons button{flex:1 1 160px}
+    .card{background:var(--panel); border:1px solid #232845; border-radius:14px; padding:14px}
+    label{display:block; color:var(--muted); font-size:12px; margin-bottom:6px}
+    input,select{width:100%; background:var(--card); border:1px solid #2a2f4a; color:var(--text); padding:10px 12px; border-radius:10px; outline:none}
+    .subtext{font-size:11px;color:var(--muted);margin-top:4px}
+    button{background:linear-gradient(180deg,#2d87ff,#1e71ff); color:#fff; border:none; padding:11px 14px; border-radius:10px; cursor:pointer; font-weight:600; min-height:44px; touch-action:manipulation}
+    button.secondary{background:#2a2f4a}
+    .kpis{display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:12px}
+    .kpi{background:var(--card); border:1px solid #2a2f4a; padding:12px; border-radius:12px}
+    .kpi h3{margin:0; font-size:12px; color:var(--muted)}
+    .kpi .v{margin-top:6px;font-size:18px;font-weight:700}
+    .pill{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; font-size:12px; border-radius:999px; background:var(--chip); color:var(--muted)}
+    table{width:100%; border-collapse:collapse}
+    .tableWrap{width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch}
+    .tableWrap table{min-width:780px; width:100%}
+    th,td{padding:10px; border-bottom:1px solid #232845; text-align:left; font-size:13px}
+    #tbl th{color:var(--muted); font-weight:600; position:sticky; top:0; background:var(--panel); z-index:2}
+    tbody tr:hover{background:#1a1f35}
+    canvas{width:100%; height:220px; display:block; background:var(--card); border:1px solid #2a2f4a; border-radius:12px}
+    .cols{display:grid; gap:14px; grid-template-columns: 2fr 1fr}
+    .weekItem{display:flex; justify-content:space-between; align-items:center; padding:10px; border:1px solid #2a2f4a; border-radius:10px; background:var(--card); margin-bottom:8px; gap:12px; flex-wrap:wrap}
+    .weekItem__text{flex:1 1 240px;font-size:13px}
+    .weekItem__meta{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+    .weekItem__actions{display:flex;gap:8px;flex:0 0 auto}
+    .weekItem__actions button{min-width:120px}
+    .good{color:var(--good)} .bad{color:var(--bad)}
+    .foot{color:#7c86a2; font-size:12px}
+    .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:10}
+    .modal.open{display:flex}
+    .modal__backdrop{position:absolute; inset:0; background:rgba(7,9,18,0.78); backdrop-filter:blur(6px)}
+    .modal__dialog{position:relative; background:var(--panel); border:1px solid #2f3556; border-radius:16px; width:min(900px,90vw); max-height:85vh; padding:20px; display:flex; flex-direction:column; gap:14px; box-shadow:0 20px 60px rgba(0,0,0,0.45); overflow:hidden}
+    .modal__close{position:absolute; top:10px; right:10px; background:#2a2f4a; border:none; color:#fff; border-radius:50%; width:32px; height:32px; font-size:18px; cursor:pointer}
+    .modal__stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px}
+    .modal__stats div{background:var(--card); border:1px solid #2a2f4a; border-radius:10px; padding:10px}
+    .modal__stats span{display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em}
+    .modal__stats strong{display:block; margin-top:6px; font-size:16px}
+    .modal__scroll{overflow:auto; border:1px solid #2a2f4a; border-radius:12px}
+    .modal__scroll table{width:100%; border-collapse:collapse}
+    .modal__scroll th, .modal__scroll td{padding:8px 10px; border-bottom:1px solid #2a2f4a; font-size:12px}
+    .modal__scroll th{color:var(--muted); position:sticky; top:0; background:var(--panel)}
+    @media (max-width:1024px){
+      .cols{grid-template-columns:1fr}
+    }
+    @media (max-width:860px){
+      .header__inner{flex-direction:column;align-items:flex-start}
+      .legend{justify-content:flex-start}
+      h1{font-size:18px}
+      .kpi .v{font-size:16px}
+    }
+    @media (max-width:720px){
+      .wrap{padding:16px 18px}
+      .tableWrap table{min-width:540px}
+      th,td{font-size:12px;padding:8px}
+      .modal__dialog{width:calc(100vw - 24px);max-height:90vh;padding:16px}
+      .modal__stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+    }
+    @media (max-width:540px){
+      .wrap{padding:14px}
+      .controls{grid-template-columns:1fr}
+      .actionButtons button{flex:1 1 100%}
+      canvas{height:180px}
+      .weekItem{flex-direction:column;align-items:flex-start}
+      .weekItem__actions{width:100%}
+      .weekItem__actions button{width:100%}
+      .legend{width:100%}
+      .pill{font-size:11px}
+      .tableWrap table,
+      .tableWrap thead,
+      .tableWrap tbody,
+      .tableWrap th,
+      .tableWrap td,
+      .tableWrap tr{display:block;width:100%}
+      .tableWrap thead{position:absolute;clip:rect(0 0 0 0);clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+      .tableWrap tr{margin-bottom:12px;border:1px solid #2a2f4a;border-radius:10px;padding:6px 8px;background:var(--card)}
+      .tableWrap td{border:none;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;gap:16px;font-size:13px;align-items:flex-start}
+      .tableWrap td:last-child{border-bottom:none}
+      .tableWrap td::before{content:attr(data-label);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;flex:0 0 120px}
+    }
+    @media (max-width:420px){
+      .modal__dialog{border-radius:0;width:100vw;height:100vh;max-height:100vh;padding:16px}
+      .modal__scroll{flex:1 1 auto}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap header__inner">
+      <h1>Gold Trade Simulator — Weekly (Trader‑Accurate)</h1>
+      <div class="legend">
+        <span class="pill">Pip basis: <b>XAU (1 pip = 0.10)</b></span>
+        <span class="pill" id="fxPill">USD→GBP ≈ 0.79 (live)</span>
+        <span class="pill" id="xauPill">XAUUSD ≈ $4,000</span>
+        <span class="pill">Leverage 1:500</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap grid main-grid">
+
+    <section class="card">
+      <div class="controls">
+        <div>
+          <label>Starting balance (£)</label>
+          <input id="startBalance" type="number" value="500" min="0" step="1" />
+        </div>
+        <div>
+          <label>Lot size (per week)</label>
+          <input id="lotSize" type="number" value="0.01" min="0.01" step="0.01" />
+        </div>
+        <div>
+          <label>Trade participation (%)</label>
+          <input id="takePercent" type="number" value="100" min="0" max="100" step="5" />
+          <div class="subtext" id="takePercentHint">Taking 100% of ~0 avg trades</div>
+        </div>
+        <div>
+          <label>Generate</label>
+          <button id="runBtn">Generate Week</button>
+        </div>
+        <div>
+          <label>Actions</label>
+          <div class="actionButtons">
+            <button id="csvBtn" class="secondary">Download CSV</button>
+            <button id="resetBtn" class="secondary">Reset Series</button>
+          </div>
+        </div>
+      </div>
+      <div class="foot" style="margin-top:8px">Per 0.01 lot you make/lose £0.75 whenever price moves 10 pips (≈£0.075 per pip), so a 1.00 lot is £7.50 per pip. Trades follow the trader’s playbook: first 1/3 exits at TP1, second 1/3 at TP2, last 1/3 rides to TP3 (or the reported extension), with SL ≈65 pips and leverage 1:500 shown only for margin context.</div>
+    </section>
+
+    <section class="card">
+      <div class="kpis">
+        <div class="kpi"><h3>Week</h3><div id="k_week" class="v">0</div></div>
+        <div class="kpi"><h3>Total balance</h3><div id="k_totalBal" class="v">£500.00</div></div>
+        <div class="kpi"><h3>Lot size</h3><div id="k_lot" class="v">0.01</div></div>
+        <div class="kpi"><h3>£/pip (this lot)</h3><div id="k_pipGBP" class="v">£0.75</div></div>
+        <div class="kpi"><h3>Est. margin (lot)</h3><div id="k_margin" class="v">£0.00</div></div>
+        <div class="kpi"><h3>Participation</h3><div id="k_takePct" class="v">100%</div></div>
+        <div class="kpi"><h3>Trades this week</h3><div id="k_taken" class="v">–</div></div>
+        <div class="kpi"><h3>Week pips</h3><div id="k_pips" class="v">–</div></div>
+        <div class="kpi"><h3>Week P/L</h3><div id="k_profit" class="v">–</div></div>
+        <div class="kpi"><h3>TP1 hits</h3><div id="k_tp1" class="v">–</div></div>
+        <div class="kpi"><h3>TP2 hits</h3><div id="k_tp2" class="v">–</div></div>
+        <div class="kpi"><h3>TP3 hits</h3><div id="k_tp3" class="v">–</div></div>
+        <div class="kpi"><h3>SL hits</h3><div id="k_sl" class="v">–</div></div>
+        <div class="kpi"><h3>Best week</h3><div id="k_bestWeek" class="v">–</div></div>
+        <div class="kpi"><h3>Worst week</h3><div id="k_worstWeek" class="v">–</div></div>
+      </div>
+      <div style="margin-top:12px">
+        <canvas id="equity"></canvas>
+      </div>
+    </section>
+
+    <div class="cols">
+      <section class="card">
+        <div class="tableWrap">
+          <table id="tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Week</th>
+                <th>Outcome</th>
+                <th>Hit</th>
+                <th>Pips</th>
+                <th>£ Result</th>
+                <th>Balance £</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 style="margin-top:0">Weekly archive</h3>
+        <div id="weekList"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="weekModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop"></div>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal__close" type="button" data-close aria-label="Close">×</button>
+      <h3 id="modalTitle" style="margin:0">Week details</h3>
+      <div class="modal__stats" id="modalStats"></div>
+      <div class="modal__scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Outcome</th>
+              <th>Hit</th>
+              <th>Pips</th>
+              <th>£ Result</th>
+              <th>Balance £</th>
+            </tr>
+          </thead>
+          <tbody id="modalTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const pipSize = 0.1; // 1 pip = 0.10 on XAU
+    const contractSpec = { pipSize, contractSize: 100, leverage: 500 };
+    const pipValuePerLotGBP = 7.5; // 1 pip ≈ £7.50 for 1.00 lot (0.01 lot => £0.075 per pip; 10 pips ≈ £0.75)
+    const FX_ENDPOINT = 'https://open.er-api.com/v6/latest/USD';
+    const GOLD_ENDPOINT = 'https://data-asg.goldprice.org/dbXRates/USD';
+    const fxMeta = { usdToGbp: 0.79, xauUsd: 4000, lastUpdated: null };
+
+    function pipValueForLot(lot){
+      const safeLot = isFinite(lot) ? Math.max(0, lot) : 0;
+      return pipValuePerLotGBP * safeLot;
+    }
+
+    function estimatedMarginGBP(lot){
+      const safeLot = isFinite(lot) ? Math.max(0, lot) : 0;
+      const notionalUsd = fxMeta.xauUsd * contractSpec.contractSize * safeLot;
+      const marginUsd = contractSpec.leverage > 0 ? notionalUsd / contractSpec.leverage : notionalUsd;
+      return marginUsd * fxMeta.usdToGbp;
+    }
+
+    async function fetchJson(url){
+      const resp = await fetch(url, { cache:'no-store' });
+      if(!resp.ok){
+        throw new Error(`Request failed: ${resp.status}`);
+      }
+      return resp.json();
+    }
+
+    async function refreshFxRate(){
+      try{
+        const data = await fetchJson(FX_ENDPOINT);
+        if(data && data.result === 'success' && data.rates && data.rates.GBP){
+          const parsed = parseFloat(data.rates.GBP);
+          if(isFinite(parsed) && parsed > 0){
+            fxMeta.usdToGbp = parsed;
+            fxMeta.lastUpdated = data.time_last_update_utc || new Date().toUTCString();
+          }
+        }
+      } catch(err){
+        console.warn('Unable to refresh USD→GBP', err);
+      }
+    }
+
+    async function refreshGoldPrice(){
+      try{
+        const data = await fetchJson(GOLD_ENDPOINT);
+        let price = null;
+        if(data && data.items && data.items[0] && data.items[0].xauPrice){
+          price = parseFloat(data.items[0].xauPrice);
+        } else if(Array.isArray(data) && data[0]){
+          const value = data[0].gold || data[0].price || data[0].xau;
+          price = parseFloat(value);
+        }
+        if(isFinite(price) && price > 0){
+          fxMeta.xauUsd = price;
+        }
+      } catch(err){
+        console.warn('Unable to refresh XAUUSD', err);
+      }
+    }
+
+    async function refreshMarketData(){
+      await Promise.all([refreshFxRate(), refreshGoldPrice()]);
+      updateMarketBadges();
+      renderKPIs(series.weeks[series.weeks.length-1]);
+    }
+
+    function updateMarketBadges(){
+      if(els.fxPill){
+        const rateTxt = fxMeta.usdToGbp ? fxMeta.usdToGbp.toFixed(3) : '0.000';
+        els.fxPill.textContent = `USD→GBP ${rateTxt}${fxMeta.lastUpdated ? ` • ${fxMeta.lastUpdated}` : ''}`;
+      }
+      if(els.xauPill){
+        els.xauPill.textContent = `XAUUSD ≈ $${fxMeta.xauUsd.toFixed(2)}`;
+      }
+    }
+
+    // weekly profiles (ordered trader history)
+    const weeklyProfiles = [{"name":"Week 1","sequence":[300,340,410,320,340,270,-60,170,180,90,-50,500,330,70,-50,360,-50,360,70,80,50,-60,340,100,360,200,70,170,390,470]},{"name":"Week 2","sequence":[-60,80,110,-60,310,320,70,130,290,-60,90,-60,70,140,-60,70,290,160,-60,60,-60,180,340,100,120]},{"name":"Week 3","sequence":[330,330,70,330,70,330,120,260,70,60,-60,-60,120,70,310,-60,80,270,-60,-60,70,-60,-60,280,120,40,90,110,240]},{"name":"Week 4","sequence":[460,330,300,90,70,190,100,340,-60,320,420,310,250,40,70,70,-60,150,-60,40,-60,60,200,80,-60,-60,40,-60,70,70,300,260]},{"name":"Week 5","sequence":[250,-60,90,70,-60,70,90,70,200,-60,150,-60,440,40,-60,40,340,490,300,220,190,70,280,-60,80,-60,-60,70,380]},{"name":"Week 6","sequence":[300,50,320,180,110,80,60,100,60,130,-30,170,90,60,110,250,-60,90,90,-60,50,-50,90,-50,50,90,100,80]},{"name":"Week 7","sequence":[-50,-60,70,180,100,330,50,70,-60,200,-100,-50,100,110,60,280,90,100,260,200,80,210,80,80,-50,110,50,110,130,50,80,500]},{"name":"Week 8","sequence":[-60,70,50,320,70,100,50,60,170,100,-60,70,60,-60,100,100,310,100,60,-100,240,40,-60,50,280,300]},{"name":"Week 9","sequence":[90,50,60,370,290,350,260,-50,110,100,-60,60,100,260,350,70,70,110,110,90,90,50,-60,-60,70,-60,150,-100,70,300]},{"name":"Week 10","sequence":[300,340,100,100,60,320,70,-60,320,120,150,90,130,130,70,180,120,70,90,280,230,-60,280,-60,120,200,200,-60,290,170]},{"name":"Week 11","sequence":[120,90,150,60,-20,300,70,50,150,70,70,-60,-60,170,120,100,110,50,-60,-60,-60,90,60,110,170,220,130,100,110,100,200]},{"name":"Week 12","sequence":[170,620,70,60,-60,-60,360,300,150,120,50,130,200,70,50,-60,110,-60,70,-60,40,200,60,50,70,50]},{"name":"Week 13","sequence":[-60,350,-60,230,120,70,-60,90,80,100,-50,160,50,50,-60,-60,-60,170,250,100,170,130,140,60,80,40,170,-50,120,100]},{"name":"Week 14","sequence":[300,150,260,200,110,120,60,200,80,-60,-60,240,80,170,110,70,50,-60,80,70,270,60,-60,-60,70,160,70]}];
+    const targetModel = { tp1: 65.9, tp2: 149.5, tp3: 344.1 };
+    const stopLossChoices = [60, 70];
+
+    function percentile(sorted, p){
+      if(!sorted.length) return 0;
+      const idx = Math.max(0, Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p)));
+      return sorted[idx];
+    }
+
+    const datasetNetTotals = weeklyProfiles.map(week => week.sequence.reduce((sum, v) => sum + v, 0));
+    const sortedNets = datasetNetTotals.slice().sort((a, b) => a - b);
+    const netTargets = {
+      min: percentile(sortedNets, 0.1),
+      max: percentile(sortedNets, 0.95),
+      pickMin: percentile(sortedNets, 0.35),
+      pickMax: percentile(sortedNets, 0.65)
+    };
+    const STORAGE_KEY = 'weeklySimState_v3';
+    const noiseRange = { min: 0.85, max: 1.25 };
+
+    function randRange(min, max){
+      return min + Math.random() * (max - min);
+    }
+
+    function clamp(val, min, max){
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function snapPip(value){
+      if(!isFinite(value) || value === 0) return 20;
+      const sign = value >= 0 ? 1 : -1;
+      let magnitude = Math.max(20, Math.abs(value));
+      magnitude = Math.round(magnitude / 10) * 10;
+      return sign * magnitude;
+    }
+
+    function jitterPipValue(value){
+      const sign = value >= 0 ? 1 : -1;
+      const magnitude = Math.max(20, Math.abs(value));
+      const noise = randRange(noiseRange.min, noiseRange.max);
+      let adjusted = Math.round((magnitude * noise) / 10) * 10;
+      adjusted = Math.max(20, adjusted);
+      return sign * adjusted;
+    }
+
+    function softShuffle(arr){
+      const cloned = arr.slice();
+      for(let i=0;i<cloned.length-1;i++){
+        if(Math.random() < 0.25){
+          const swapIdx = Math.min(cloned.length-1, i + 1 + Math.floor(Math.random()*3));
+          [cloned[i], cloned[swapIdx]] = [cloned[swapIdx], cloned[i]];
+        }
+      }
+      return cloned;
+    }
+
+    function pickStopLoss(){
+      return stopLossChoices[Math.floor(Math.random() * stopLossChoices.length)];
+    }
+
+    function injectExtraLosses(arr){
+      const count = Math.random() < 0.6 ? 2 : 1;
+      for(let i=0;i<count;i++){
+        const lossSize = pickStopLoss();
+        const value = -Math.abs(lossSize);
+        const pos = Math.floor(Math.random() * (arr.length + 1));
+        arr.splice(pos, 0, value);
+      }
+      return arr;
+    }
+
+    function scaleNetPips(arr){
+      let targetNet = randRange(netTargets.pickMin, netTargets.pickMax);
+      targetNet = clamp(targetNet, netTargets.min, netTargets.max);
+      let currentNet = arr.reduce((a,b)=>a+b,0);
+      if(Math.abs(currentNet) < 1) currentNet = 1;
+      const scale = targetNet / currentNet;
+      let scaled = arr.map(v => snapPip(v * scale));
+      let scaledNet = scaled.reduce((a,b)=>a+b,0);
+      if(scaledNet > netTargets.max){
+        const ratio = netTargets.max / scaledNet;
+        scaled = scaled.map(v => snapPip(v * ratio));
+      }
+      return scaled;
+    }
+
+    function mutateSequence(sequence){
+      let mutated = sequence.map(jitterPipValue);
+      mutated = softShuffle(mutated);
+      mutated = injectExtraLosses(mutated);
+      mutated = scaleNetPips(mutated);
+      return softShuffle(mutated);
+    }
+
+    const avgWeeklyTrades = Math.round(weeklyProfiles.reduce((sum,p)=>sum+p.sequence.length,0)/weeklyProfiles.length);
+
+    const MARKET_REFRESH_MS = 5 * 60 * 1000;
+
+    const els = {
+      startBalance: document.getElementById('startBalance'),
+      lotSize: document.getElementById('lotSize'),
+      takePercent: document.getElementById('takePercent'),
+      takePercentHint: document.getElementById('takePercentHint'),
+      runBtn: document.getElementById('runBtn'),
+      csvBtn: document.getElementById('csvBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      fxPill: document.getElementById('fxPill'),
+      xauPill: document.getElementById('xauPill'),
+      k_week: document.getElementById('k_week'),
+      k_totalBal: document.getElementById('k_totalBal'),
+      k_lot: document.getElementById('k_lot'),
+      k_pipGBP: document.getElementById('k_pipGBP'),
+      k_margin: document.getElementById('k_margin'),
+      k_takePct: document.getElementById('k_takePct'),
+      k_taken: document.getElementById('k_taken'),
+      k_pips: document.getElementById('k_pips'),
+      k_profit: document.getElementById('k_profit'),
+      k_tp1: document.getElementById('k_tp1'),
+      k_tp2: document.getElementById('k_tp2'),
+      k_tp3: document.getElementById('k_tp3'),
+      k_sl: document.getElementById('k_sl'),
+      k_bestWeek: document.getElementById('k_bestWeek'),
+      k_worstWeek: document.getElementById('k_worstWeek'),
+      tableBody: document.querySelector('#tbl tbody'),
+      canvas: document.getElementById('equity'),
+      weekList: document.getElementById('weekList'),
+      modal: document.getElementById('weekModal'),
+      modalStats: document.getElementById('modalStats'),
+      modalTableBody: document.getElementById('modalTableBody'),
+      modalTitle: document.getElementById('modalTitle')
+    };
+
+    function defaultSeries(){
+      return {
+        balance: parseFloat(els.startBalance.value||'500') || 500,
+        lot: parseFloat(els.lotSize.value||'0.01') || 0.01,
+        takePercent: sanitizePercent(parseFloat(els.takePercent.value||'100')),
+        weekIndex: 0,
+        weekCounter: 0,
+        weeks: []
+      };
+    }
+
+    let series = defaultSeries();
+
+    function getFormState(){
+      return {
+        startBalance: els.startBalance.value,
+        lotSize: els.lotSize.value,
+        takePercent: els.takePercent.value
+      };
+    }
+
+    function saveState(){
+      try{
+        const payload = {
+          form: getFormState(),
+          series: {
+            balance: series.balance,
+            lot: series.lot,
+            takePercent: series.takePercent,
+            weekIndex: series.weekIndex,
+            weekCounter: series.weekCounter,
+            weeks: series.weeks
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch(err){
+        console.warn('Unable to persist state', err);
+      }
+    }
+
+    function hydrateFromStorage(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return false;
+        const payload = JSON.parse(raw);
+        if(payload.form){
+          if(payload.form.startBalance !== undefined) els.startBalance.value = payload.form.startBalance;
+          if(payload.form.lotSize !== undefined) els.lotSize.value = payload.form.lotSize;
+          if(payload.form.takePercent !== undefined) els.takePercent.value = payload.form.takePercent;
+        }
+        const base = defaultSeries();
+        if(payload.series){
+          base.balance = parseFloat(payload.series.balance ?? base.balance) || base.balance;
+          base.lot = parseFloat(payload.series.lot ?? base.lot) || base.lot;
+          base.takePercent = sanitizePercent(parseFloat(payload.series.takePercent ?? base.takePercent));
+          base.weekIndex = payload.series.weekIndex ?? base.weekIndex;
+          base.weekCounter = payload.series.weekCounter ?? base.weekCounter;
+          base.weeks = Array.isArray(payload.series.weeks) ? payload.series.weeks : [];
+        }
+        series = base;
+        updateTakePercentHint();
+        renderArchive();
+        if(series.weeks.length){
+          showWeek(series.weeks.length-1);
+        } else {
+          renderKPIs();
+          drawChart([]);
+        }
+        return true;
+      } catch(err){
+        console.warn('Unable to hydrate state', err);
+        return false;
+      }
+    }
+
+    function resetSeries(){
+      const startBal = parseFloat(els.startBalance.value||'500');
+      const startLot = parseFloat(els.lotSize.value||'0.01');
+      const takePct = parseFloat(els.takePercent.value||'100');
+      series = {
+        balance: isFinite(startBal) ? startBal : 500,
+        lot: isFinite(startLot) ? startLot : 0.01,
+        takePercent: sanitizePercent(takePct),
+        weekIndex: 0,
+        weekCounter: 0,
+        weeks: []
+      };
+      renderKPIs();
+      renderTable(null);
+      renderArchive();
+      drawChart([]);
+      saveState();
+    }
+
+    function sanitizePercent(value){
+      if(!isFinite(value)) return 0;
+      return Math.min(100, Math.max(0, value));
+    }
+
+    function pickTrades(sequence, percent){
+      const pct = sanitizePercent(percent);
+      if(pct <= 0) return [];
+      if(pct >= 100) return sequence.map((p, idx)=>({value:p, signal:idx+1}));
+      const desiredRaw = sequence.length * (pct / 100);
+      let target = Math.round(desiredRaw);
+      if(target <=0) target = 1;
+      if(target >= sequence.length) return sequence.map((p, idx)=>({value:p, signal:idx+1}));
+      const lossBias = 1 + ((100 - pct) / 40); // pct drops -> bias increases (max ~3.5)
+      const decorated = sequence.map((value, idx)=>{
+        const weight = value < 0 ? lossBias : 1;
+        const priority = Math.random() / weight;
+        return {value, idx, priority};
+      });
+      decorated.sort((a,b)=>a.priority - b.priority);
+      const selected = decorated.slice(0, target).sort((a,b)=>a.idx - b.idx);
+      return selected.map(item=>({value:item.value, signal:item.idx+1}));
+    }
+
+    function realizedPipsForMoney(pips){
+      const value = Number(pips) || 0;
+      const tp1 = targetModel.tp1;
+      const tp2 = targetModel.tp2;
+      const tp3 = targetModel.tp3;
+      if(value <= 0){
+        const stop = pickStopLoss();
+        return { display: -stop, realized: -stop, hit:'SL' };
+      }
+      if(value <= tp1){
+        return { display: value, realized: value / 3, hit:'TP1' };
+      }
+      if(value <= tp2){
+        return { display: value, realized: (tp1 + value) / 3, hit:'TP2' };
+      }
+      return {
+        display: value,
+        realized: (tp1 + tp2 + Math.max(value, tp3)) / 3,
+        hit: 'TP3'
+      };
+    }
+
+    function simulateWeek(lotOverride, takePercentOverride){
+      const lot = isFinite(lotOverride) ? lotOverride : series.lot;
+      const takePercent = sanitizePercent(takePercentOverride);
+      const pipGBP = pipValueForLot(lot);
+      const idx = series.weekIndex;
+      const weekNumber = (series.weekCounter || 0) + 1;
+      const prof = weeklyProfiles[idx % weeklyProfiles.length];
+      const mutatedSequence = mutateSequence(prof.sequence);
+      const selected = pickTrades(mutatedSequence, takePercent);
+      const trades = selected.map(s=>({pips:s.value, signal:s.signal}));
+
+      let bal = series.balance;
+      const equity = [bal];
+      const rows = [];
+      let taken = 0, totalReported = 0, totalRealized = 0, totalProfit = 0;
+      const hitCounts = {TP1:0, TP2:0, TP3:0, SL:0};
+
+      for(let t=0; t<trades.length; t++){
+        const tr = trades[t];
+        taken += 1;
+        const pipInfo = realizedPipsForMoney(tr.pips);
+        const profit = pipInfo.realized * pipGBP;
+        bal += profit;
+        totalReported += pipInfo.display;
+        totalRealized += pipInfo.realized;
+        totalProfit += profit;
+        const bucket = pipInfo.hit;
+        if(hitCounts[bucket] !== undefined){
+          hitCounts[bucket] += 1;
+        }
+        equity.push(bal);
+        rows.push({
+          idx:t+1,
+          week:weekNumber,
+          outcome: tr.pips>=0 ? '✅':'❌',
+          hit: pipInfo.hit,
+          reportedPips: pipInfo.display,
+          realizedPips: pipInfo.realized,
+          gbp: profit,
+          bal
+        });
+      }
+
+      return {
+        rows,
+        equity,
+        kpis:{ taken, totalReported, totalRealized, totalProfit, pipGBP, lot, takePercent, totalSignals: prof.sequence.length, hitCounts },
+        endBalance: bal,
+        profileName: prof.name,
+        weekNumber
+      };
+    }
+
+    function renderKPIs(current){
+      const currentWeekNumber = current
+        ? (current.weekNumber || (current.rows && current.rows[0] ? current.rows[0].week : null))
+        : null;
+      const displayWeek = currentWeekNumber
+        ? currentWeekNumber
+        : Math.max(1, series.weekCounter + (current ? 0 : 1));
+      els.k_week.textContent = displayWeek.toString();
+      els.k_totalBal.textContent = formatGBP(series.balance);
+      const lotDisplay = isFinite(series.lot) ? series.lot : 0;
+      els.k_lot.textContent = lotDisplay.toFixed(2);
+      els.k_pipGBP.textContent = formatGBP(pipValueForLot(lotDisplay));
+      els.k_margin.textContent = formatGBP(estimatedMarginGBP(lotDisplay));
+      const pctToShow = current && typeof current.kpis.takePercent === 'number'
+        ? current.kpis.takePercent
+        : series.takePercent;
+      els.k_takePct.textContent = `${pctToShow.toFixed(0)}%`;
+      if(current){
+        const tradeText = `${current.kpis.taken}/${current.kpis.totalSignals}`;
+        els.k_taken.textContent = tradeText;
+        const reported = isFinite(current.kpis.totalReported) ? current.kpis.totalReported : 0;
+        els.k_pips.textContent = Math.round(reported);
+        els.k_profit.textContent = formatGBP(current.kpis.totalProfit);
+        const hits = current.kpis.hitCounts || {};
+        els.k_tp1.textContent = hits.TP1 ?? 0;
+        els.k_tp2.textContent = hits.TP2 ?? 0;
+        els.k_tp3.textContent = hits.TP3 ?? 0;
+        els.k_sl.textContent = hits.SL ?? 0;
+      } else {
+        els.k_taken.textContent = '–';
+        els.k_pips.textContent = '–';
+        els.k_profit.textContent = '–';
+        els.k_tp1.textContent = '–';
+        els.k_tp2.textContent = '–';
+        els.k_tp3.textContent = '–';
+        els.k_sl.textContent = '–';
+      }
+      const extremes = bestWorstWeeks();
+      els.k_bestWeek.textContent = formatWeekSummary(extremes.best);
+      els.k_worstWeek.textContent = formatWeekSummary(extremes.worst);
+    }
+
+    function renderTable(week){
+      const body = els.tableBody;
+      body.innerHTML = '';
+      if(!week) return;
+      const frag = document.createDocumentFragment();
+      const labels=['#','Week','Outcome','Hit','Pips','£ Result','Balance £'];
+      week.rows.forEach(r=>{
+        const tr=document.createElement('tr');
+        const cells=[
+          r.idx,
+          `W${r.week}`,
+          r.outcome,
+          r.hit || '–',
+          formatPips(r.reportedPips),
+          formatGBP(r.gbp),
+          formatGBP(r.bal)
+        ];
+        cells.forEach((c,i)=>{
+          const td=document.createElement('td');
+          td.textContent=c;
+          if(labels[i]) td.dataset.label = labels[i];
+          if(i===5) td.style.color = (r.gbp>=0? 'var(--good)':'var(--bad)');
+          tr.appendChild(td);
+        });
+        frag.appendChild(tr);
+      });
+      body.appendChild(frag);
+    }
+
+    function weekLabel(week, fallbackIndex){
+      const base = week.weekNumber ? `Week ${week.weekNumber}` : `Week ${fallbackIndex+1}`;
+      return week.profileName ? `${week.profileName} (${base})` : base;
+    }
+
+    function bestWorstWeeks(){
+      if(!series.weeks.length) return {best:null, worst:null};
+      let best = null, worst = null;
+      series.weeks.forEach(w=>{
+        if(!best || w.kpis.totalProfit > best.kpis.totalProfit) best = w;
+        if(!worst || w.kpis.totalProfit < worst.kpis.totalProfit) worst = w;
+      });
+      return {best, worst};
+    }
+
+    function formatWeekSummary(week){
+      if(!week) return '–';
+      const idx = series.weeks.indexOf(week);
+      const label = weekLabel(week, idx >= 0 ? idx : 0);
+      return `${label} ${formatGBP(week.kpis.totalProfit)}`;
+    }
+
+    function renderArchive(){
+      const list = els.weekList;
+      list.innerHTML='';
+      series.weeks.forEach((w,i)=>{
+        const div=document.createElement('div');
+        div.className='weekItem';
+        const left=document.createElement('div');
+        left.className='weekItem__text';
+        const title = weekLabel(w, i);
+        const pctText = w.kpis.totalSignals ? Math.round((w.kpis.taken / w.kpis.totalSignals)*100) : 0;
+        const titleEl=document.createElement('strong');
+        titleEl.textContent = title;
+        left.appendChild(titleEl);
+        const meta=document.createElement('span');
+        meta.className='weekItem__meta';
+        meta.textContent = `Lot ${w.kpis.lot.toFixed(2)} • £/pip ${w.kpis.pipGBP.toFixed(4)} • Trades ${w.kpis.taken}/${w.kpis.totalSignals} (${pctText}%) • P/L ${formatGBP(w.kpis.totalProfit)}`;
+        left.appendChild(meta);
+        const right=document.createElement('div');
+        right.className='weekItem__actions';
+        const btn=document.createElement('button');
+        btn.textContent='Open';
+        btn.onclick=()=>{ showWeek(i, {modal:true}); };
+        right.appendChild(btn);
+        div.appendChild(left);
+        div.appendChild(right);
+        list.appendChild(div);
+      });
+    }
+
+    function drawChart(values){
+      const c=els.canvas;
+      const ctx=c.getContext('2d');
+      const dpr=window.devicePixelRatio||1;
+      const w=c.clientWidth,h=c.clientHeight;
+      if(c.width!==w*dpr||c.height!==h*dpr){
+        c.width=w*dpr;
+        c.height=h*dpr;
+      }
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,w,h);
+      if(!values||values.length<2) return;
+      const pad=16;
+      const min=Math.min(...values);
+      const max=Math.max(...values);
+      const span=Math.max(1,max-min);
+      ctx.strokeStyle='#2a2f4a';
+      ctx.lineWidth=1;
+      for(let i=0;i<=4;i++){
+        const y=pad+(h-2*pad)*i/4;
+        ctx.beginPath();
+        ctx.moveTo(pad,y);
+        ctx.lineTo(w-pad,y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle='#7cc5ff';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      values.forEach((v,i)=>{
+        const x=pad+(w-2*pad)*(i/(values.length-1));
+        const y=pad+(h-2*pad)*(1-(v-min)/span);
+        if(i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    }
+
+    function formatGBP(x){
+      if(!isFinite(x)) return '£0.00';
+      const sign=x<0?'-':'';
+      const v=Math.abs(x);
+      return sign+'£'+v.toFixed(2);
+    }
+
+    function formatPips(value){
+      if(!isFinite(value)) return '0.0';
+      const rounded = Math.round(value * 10) / 10;
+      return rounded.toFixed(1);
+    }
+
+    function showWeek(i, opts={}){
+      const w=series.weeks[i];
+      if(!w) return;
+      renderTable(w);
+      drawChart(w.equity);
+      renderKPIs(w);
+      if(opts.modal){
+        openWeekModal(w, i);
+      }
+    }
+
+    function weekToCSV(week){
+      const header=['#','Week','Outcome','Hit','Pips','GBP_Result','Balance_GBP'];
+      const body=week.rows.map(r=>[
+        r.idx,
+        r.week,
+        r.outcome,
+        r.hit,
+        r.reportedPips.toFixed(1),
+        r.gbp.toFixed(2),
+        r.bal.toFixed(2)
+      ]);
+      const lines = [header.join(','), ...body.map(a=>a.join(','))];
+      lines.push('');
+      const hits = week.kpis.hitCounts || {};
+      lines.push(['Summary','TP1_hits',hits.TP1 ?? 0,'TP2_hits',hits.TP2 ?? 0,'TP3_hits',hits.TP3 ?? 0,'SL_hits',hits.SL ?? 0].join(','));
+      return lines.join('\n');
+    }
+
+    function runWeek(){
+      const inputLot = parseFloat(els.lotSize.value);
+      const lotForWeek = isFinite(inputLot) ? inputLot : series.lot;
+      const inputPct = parseFloat(els.takePercent.value);
+      const takePct = sanitizePercent(isFinite(inputPct) ? inputPct : series.takePercent);
+      const w=simulateWeek(lotForWeek, takePct);
+      series.balance = w.endBalance;
+      series.lot = lotForWeek;
+      series.takePercent = takePct;
+      series.weeks.push(w);
+      series.weekIndex += 1;
+      series.weekCounter = w.weekNumber;
+      renderArchive();
+      showWeek(series.weeks.length-1);
+      saveState();
+    }
+
+    function updateTakePercentHint(){
+      const pct = sanitizePercent(parseFloat(els.takePercent.value||'0'));
+      const approx = Math.round((avgWeeklyTrades || 0) * (pct/100));
+      els.takePercentHint.textContent = `Taking ${pct.toFixed(0)}% ≈ ${approx} of ${avgWeeklyTrades} avg trades`;
+    }
+
+    function renderModalStats(week, idx){
+      const pctText = week.kpis.totalSignals ? Math.round((week.kpis.taken/week.kpis.totalSignals)*100) : 0;
+      const label = weekLabel(week, idx);
+      const hits = week.kpis.hitCounts || {};
+      els.modalStats.innerHTML = `
+        <div><span>Week</span><strong>${label}</strong></div>
+        <div><span>Lot size</span><strong>${week.kpis.lot.toFixed(2)}</strong></div>
+        <div><span>£/pip</span><strong>${formatGBP(week.kpis.pipGBP)}</strong></div>
+        <div><span>Trades taken</span><strong>${week.kpis.taken}/${week.kpis.totalSignals} (${pctText}%)</strong></div>
+        <div><span>Total pips</span><strong>${Math.round(week.kpis.totalReported ?? 0)}</strong></div>
+        <div><span>Week P/L</span><strong>${formatGBP(week.kpis.totalProfit)}</strong></div>
+        <div><span>TP1 hits</span><strong>${hits.TP1 ?? 0}</strong></div>
+        <div><span>TP2 hits</span><strong>${hits.TP2 ?? 0}</strong></div>
+        <div><span>TP3 hits</span><strong>${hits.TP3 ?? 0}</strong></div>
+        <div><span>SL hits</span><strong>${hits.SL ?? 0}</strong></div>
+      `;
+    }
+
+    function renderModalTable(week){
+      const body = els.modalTableBody;
+      body.innerHTML='';
+      if(!week || !week.rows.length){
+        const tr=document.createElement('tr');
+        const td=document.createElement('td');
+        td.colSpan=6;
+        td.textContent='No trades taken this week.';
+        td.style.textAlign='center';
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      const frag=document.createDocumentFragment();
+      week.rows.forEach(r=>{
+        const tr=document.createElement('tr');
+        const cells=[
+          r.idx,
+          r.outcome,
+          r.hit || '–',
+          formatPips(r.reportedPips),
+          formatGBP(r.gbp),
+          formatGBP(r.bal)
+        ];
+        cells.forEach((c,i)=>{
+          const td=document.createElement('td');
+          td.textContent=c;
+          if(i===4) td.style.color = (r.gbp>=0? 'var(--good)':'var(--bad)');
+          tr.appendChild(td);
+        });
+        frag.appendChild(tr);
+      });
+      body.appendChild(frag);
+    }
+
+    function openWeekModal(week, index){
+      els.modalTitle.textContent = weekLabel(week, index);
+      renderModalStats(week, index);
+      renderModalTable(week);
+      els.modal.classList.add('open');
+      document.body.style.overflow='hidden';
+    }
+
+    function closeWeekModal(){
+      els.modal.classList.remove('open');
+      document.body.style.overflow='';
+    }
+
+    function handleModalClick(e){
+      if(e.target.matches('.modal__backdrop') || e.target.matches('[data-close]')){
+        closeWeekModal();
+      }
+    }
+
+    els.runBtn.addEventListener('click', runWeek);
+    els.resetBtn.addEventListener('click', resetSeries);
+    els.takePercent.addEventListener('input', ()=>{
+      updateTakePercentHint();
+      series.takePercent = sanitizePercent(parseFloat(els.takePercent.value||'0'));
+      renderKPIs(series.weeks[series.weeks.length-1]);
+      saveState();
+    });
+    ['startBalance','lotSize'].forEach(key=>{
+      els[key].addEventListener('change', ()=>{ saveState(); });
+    });
+    els.csvBtn.addEventListener('click', ()=>{
+      const open = series.weeks[series.weeks.length-1];
+      if(!open){
+        alert('No week generated yet');
+        return;
+      }
+      const csv = weekToCSV(open);
+      const blob = new Blob([csv], {type:'text/csv'});
+      const a=document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `week_${series.weeks.length}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    els.modal.addEventListener('click', handleModalClick);
+    document.addEventListener('keydown', (evt)=>{
+      if(evt.key === 'Escape' && els.modal.classList.contains('open')){
+        closeWeekModal();
+      }
+    });
+
+    updateMarketBadges();
+    refreshMarketData();
+    setInterval(refreshMarketData, MARKET_REFRESH_MS);
+
+    // init
+    if(!hydrateFromStorage()){
+      updateTakePercentHint();
+      resetSeries();
+    }
+  </script>
+</body>
+</html>
